@@ -25,9 +25,9 @@ var fanScoreTypedBlocks = [...]string{"profile", "identity", "score", "cohorts",
 // A block is nil when the profile does not expose it to the caller's audience
 // or the fan has no data for it. Fields inside a block are optional because
 // the tenant chooses which to expose, and a null field means "unknown" rather
-// than zero. Blocks this SDK does not model (season, form, activity, tier,
+// than zero. Blocks without a typed field (season, form, activity, tier,
 // proof, rewards, quests, league, wallet, and any added later) stay available
-// as raw JSON in Extra.
+// as raw JSON in Extra; Tier and League decode those two blocks from it.
 type FanScoreProfile struct {
 	Profile  FanScoreProfileMeta `json:"profile"`
 	Identity *FanScoreIdentity   `json:"identity,omitempty"`
@@ -62,6 +62,31 @@ func (p *FanScoreProfile) UnmarshalJSON(data []byte) error {
 	typed.Extra = extra
 	*p = FanScoreProfile(typed)
 	return nil
+}
+
+// Tier decodes the "tier" block from Extra: the fan's badge on each ladder,
+// the next badge and progress toward it. Nil, without error, when the profile
+// did not include the block or the fan has no data for it.
+func (p *FanScoreProfile) Tier() (*FanScoreTierBlock, error) {
+	return fanScoreExtraBlock[FanScoreTierBlock](p.Extra, "tier")
+}
+
+// League decodes the "league" block from Extra. Nil, without error, when the
+// profile did not include the block or the fan has no data for it.
+func (p *FanScoreProfile) League() (*FanScoreLeagueBlock, error) {
+	return fanScoreExtraBlock[FanScoreLeagueBlock](p.Extra, "league")
+}
+
+func fanScoreExtraBlock[T any](extra map[string]json.RawMessage, key string) (*T, error) {
+	raw, ok := extra[key]
+	if !ok {
+		return nil, nil
+	}
+	var block *T
+	if err := json.Unmarshal(raw, &block); err != nil {
+		return nil, err
+	}
+	return block, nil
 }
 
 // MarshalJSON writes the typed blocks back out alongside the blocks held in
