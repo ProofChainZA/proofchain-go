@@ -39,7 +39,8 @@ func TestFanScoreLeaguesGetMyStanding(t *testing.T) {
 		gotQuery = r.URL.RawQuery
 		_, _ = w.Write([]byte(`{"cohort_id":"c1","month":"2026-12-01","is_final":false,"computed_at":null,
 		  "n_leagues":10,"provisional":true,"placement_cutoff_score":96.0,"league_order":3,
-		  "league_name":"Contenders","league_size":21,"scored_count":21,"rank":6,"score":94.5,
+		  "league_name":"Contenders","league_key":"contenders","league_metadata":{"color":"#c0c0c0"},
+		  "league_size":21,"scored_count":21,"rank":6,"score":94.5,
 		  "zone":"safe","promotion_zone_size":3,"relegation_zone_size":3,"places_from_promotion":null,
 		  "promotion_cutoff_score":null,"places_above_relegation":null,"rank_change":null,"previous":null,
 		  "neighbours":[{"rank":6,"fan_id":"me","display_name":null,"country":null,"avatar_url":null,
@@ -57,7 +58,8 @@ func TestFanScoreLeaguesGetMyStanding(t *testing.T) {
 		t.Errorf("query = %q, want around=0 sent even when zero", gotQuery)
 	}
 	if !got.Provisional || got.PlacementCutoffScore == nil || *got.PlacementCutoffScore != 96 ||
-		got.LeagueOrder != 3 || got.Rank != 6 || got.PlacesFromPromotion != nil || got.Previous != nil {
+		got.LeagueOrder != 3 || got.Rank != 6 || got.PlacesFromPromotion != nil || got.Previous != nil ||
+		got.LeagueKey == nil || *got.LeagueKey != "contenders" || got.LeagueMetadata["color"] != "#c0c0c0" {
 		t.Errorf("standing = %+v", got)
 	}
 	if len(got.Neighbours) != 1 || !got.Neighbours[0].IsMe || got.Neighbours[0].DisplayName != nil {
@@ -69,6 +71,28 @@ func TestFanScoreLeaguesGetMyStanding(t *testing.T) {
 	}
 	if gotQuery != "" {
 		t.Errorf("query = %q, want none for the server default", gotQuery)
+	}
+}
+
+func TestFanScoreLeaguesGetLadder(t *testing.T) {
+	var gotEscaped string
+	client := newEndUserFanScoreClient(t, func(w http.ResponseWriter, r *http.Request) {
+		gotEscaped = r.URL.EscapedPath()
+		_, _ = w.Write([]byte(`{"cohort_id":"c1","n_leagues":2,"promo_pct":15,"releg_pct":15,"leagues":[
+		  {"league_order":1,"key":"superfans","name":"Superfans","metadata":{"color":"#ffd700"}},
+		  {"league_order":2,"key":"league-2","name":null,"metadata":null}]}`))
+	})
+
+	got, err := client.FanScoreLeagues.GetLadder(context.Background(), "c/1")
+	if err != nil {
+		t.Fatalf("GetLadder failed: %v", err)
+	}
+	if want := "/fanscore/leagues/c%2F1/ladder"; gotEscaped != want {
+		t.Errorf("path = %q, want %q", gotEscaped, want)
+	}
+	if len(got.Leagues) != 2 || *got.Leagues[0].Key != "superfans" || got.Leagues[0].Metadata["color"] != "#ffd700" ||
+		got.Leagues[1].Name != nil || got.Leagues[1].Metadata != nil {
+		t.Errorf("ladder = %+v", got)
 	}
 }
 
