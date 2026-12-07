@@ -46,6 +46,8 @@ type Client struct {
 	Cohorts          *CohortLeaderboardClient
 	Fanpass          *FanpassLeaderboardClient
 	FanScoreProfiles *FanScoreProfilesClient
+	FanScoreTiers    *FanScoreTiersClient
+	FanScoreLeagues  *FanScoreLeaguesClient
 	Credentials      *CredentialsClient
 	PartnerKeys      *PartnerKeysClient
 }
@@ -115,6 +117,8 @@ func newClientFromHTTP(httpClient *HTTPClient) *Client {
 	c.Cohorts = NewCohortLeaderboardClient(httpClient)
 	c.Fanpass = NewFanpassLeaderboardClient(httpClient)
 	c.FanScoreProfiles = NewFanScoreProfilesClient(httpClient)
+	c.FanScoreTiers = NewFanScoreTiersClient(httpClient)
+	c.FanScoreLeagues = NewFanScoreLeaguesClient(httpClient)
 	c.Credentials = NewCredentialsClient(httpClient)
 	c.PartnerKeys = NewPartnerKeysClient(httpClient)
 
