@@ -8,14 +8,17 @@ import (
 
 // FanScoreLeagueEntry is a fan's monthly league placement in one cohort.
 type FanScoreLeagueEntry struct {
-	CohortID          string  `json:"cohort_id"`
-	CohortName        string  `json:"cohort_name"`
-	Month             string  `json:"month"`
-	LeagueOrder       int     `json:"league_order"`
-	LeagueName        *string `json:"league_name"`
-	Zone              string  `json:"zone"`
-	Moved             string  `json:"moved"`
-	MonthlyPercentile float64 `json:"monthly_percentile"`
+	CohortID    string  `json:"cohort_id"`
+	CohortName  string  `json:"cohort_name"`
+	Month       string  `json:"month"`
+	LeagueOrder int     `json:"league_order"`
+	LeagueName  *string `json:"league_name"`
+	// LeagueKey is the stable league id; match league art and translations on it.
+	LeagueKey         *string                `json:"league_key"`
+	LeagueMetadata    map[string]interface{} `json:"league_metadata"`
+	Zone              string                 `json:"zone"`
+	Moved             string                 `json:"moved"`
+	MonthlyPercentile float64                `json:"monthly_percentile"`
 }
 
 // FanScoreLeagueBlock is the profile envelope's "league" block; read it with
@@ -56,6 +59,7 @@ type FanScoreLeaguePreviousStanding struct {
 	// LeagueOrder is the league competed in; nil for a first placement.
 	LeagueOrder *int    `json:"league_order"`
 	LeagueName  *string `json:"league_name"`
+	LeagueKey   *string `json:"league_key"`
 	// Rank inside that league; nil for a first placement.
 	Rank              *int    `json:"rank"`
 	LeagueSize        *int    `json:"league_size"`
@@ -85,15 +89,19 @@ type FanScoreLeagueStanding struct {
 	// the fan one league higher; nil in the top league.
 	PlacementCutoffScore *float64 `json:"placement_cutoff_score"`
 	// LeagueOrder: 1 is the top league, NLeagues the bottom.
-	LeagueOrder        int     `json:"league_order"`
-	LeagueName         *string `json:"league_name"`
-	LeagueSize         int     `json:"league_size"`
-	ScoredCount        int     `json:"scored_count"`
-	Rank               int     `json:"rank"`
-	Score              float64 `json:"score"`
-	Zone               string  `json:"zone"`
-	PromotionZoneSize  int     `json:"promotion_zone_size"`
-	RelegationZoneSize int     `json:"relegation_zone_size"`
+	LeagueOrder int     `json:"league_order"`
+	LeagueName  *string `json:"league_name"`
+	// LeagueKey is the stable league id; match league art and translations
+	// on it rather than the name.
+	LeagueKey          *string                `json:"league_key"`
+	LeagueMetadata     map[string]interface{} `json:"league_metadata"`
+	LeagueSize         int                    `json:"league_size"`
+	ScoredCount        int                    `json:"scored_count"`
+	Rank               int                    `json:"rank"`
+	Score              float64                `json:"score"`
+	Zone               string                 `json:"zone"`
+	PromotionZoneSize  int                    `json:"promotion_zone_size"`
+	RelegationZoneSize int                    `json:"relegation_zone_size"`
 	// PlacesFromPromotion: 0 inside the zone, nil in the top league or when provisional.
 	PlacesFromPromotion  *int     `json:"places_from_promotion"`
 	PromotionCutoffScore *float64 `json:"promotion_cutoff_score"`
@@ -104,6 +112,26 @@ type FanScoreLeagueStanding struct {
 	RankChange *int                            `json:"rank_change"`
 	Previous   *FanScoreLeaguePreviousStanding `json:"previous"`
 	Neighbours []FanScoreLeagueStandingRow     `json:"neighbours"`
+}
+
+// FanScoreLeagueLadderEntry is one league on a cohort's ladder.
+type FanScoreLeagueLadderEntry struct {
+	// LeagueOrder: 1 is the top league.
+	LeagueOrder int `json:"league_order"`
+	// Key is the stable league id apps match art and translations on; it
+	// survives renames.
+	Key      *string                `json:"key"`
+	Name     *string                `json:"name"`
+	Metadata map[string]interface{} `json:"metadata"`
+}
+
+// FanScoreLeagueLadder is a cohort's leagues, top first.
+type FanScoreLeagueLadder struct {
+	CohortID string                      `json:"cohort_id"`
+	NLeagues int                         `json:"n_leagues"`
+	PromoPct int                         `json:"promo_pct"`
+	RelegPct int                         `json:"releg_pct"`
+	Leagues  []FanScoreLeagueLadderEntry `json:"leagues"`
 }
 
 // FanScoreLeaguesClient reads FanScore monthly leagues.
@@ -120,6 +148,17 @@ func NewFanScoreLeaguesClient(http *HTTPClient) *FanScoreLeaguesClient {
 func (f *FanScoreLeaguesClient) GetMyLeague(ctx context.Context, cohortID string) (*FanScoreLeagueAssignment, error) {
 	var out FanScoreLeagueAssignment
 	if err := f.http.Get(ctx, "/fanscore/leagues/"+seg(cohortID)+"/me", nil, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// GetLadder returns a cohort's leagues, top first, each with its stable key,
+// display name and metadata, for drawing the league path (end-user JWT or API
+// key). A 404 means the cohort has no active league config.
+func (f *FanScoreLeaguesClient) GetLadder(ctx context.Context, cohortID string) (*FanScoreLeagueLadder, error) {
+	var out FanScoreLeagueLadder
+	if err := f.http.Get(ctx, "/fanscore/leagues/"+seg(cohortID)+"/ladder", nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
