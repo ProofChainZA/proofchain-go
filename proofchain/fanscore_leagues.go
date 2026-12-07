@@ -1,6 +1,10 @@
 package proofchain
 
-import "context"
+import (
+	"context"
+	"net/url"
+	"strconv"
+)
 
 // FanScoreLeagueEntry is a fan's monthly league placement in one cohort.
 type FanScoreLeagueEntry struct {
@@ -32,6 +36,76 @@ type FanScoreLeagueAssignment struct {
 	ComputedAt        *string `json:"computed_at"`
 }
 
+// FanScoreLeagueStandingRow is one fan in the caller's league table.
+type FanScoreLeagueStandingRow struct {
+	Rank        int     `json:"rank"`
+	FanID       string  `json:"fan_id"`
+	DisplayName *string `json:"display_name"`
+	Country     *string `json:"country"`
+	AvatarURL   *string `json:"avatar_url"`
+	Score       float64 `json:"score"`
+	// Zone is the projected zone if the month ended now:
+	// "promotion", "safe" or "relegation".
+	Zone string `json:"zone"`
+	IsMe bool   `json:"is_me"`
+}
+
+// FanScoreLeaguePreviousStanding is the caller's result in the last settled month.
+type FanScoreLeaguePreviousStanding struct {
+	Month string `json:"month"`
+	// LeagueOrder is the league competed in; nil for a first placement.
+	LeagueOrder *int    `json:"league_order"`
+	LeagueName  *string `json:"league_name"`
+	// Rank inside that league; nil for a first placement.
+	Rank              *int    `json:"rank"`
+	LeagueSize        *int    `json:"league_size"`
+	Zone              string  `json:"zone"`
+	Moved             string  `json:"moved"`
+	MonthlyPercentile float64 `json:"monthly_percentile"`
+	// NewLeagueOrder is the league that result placed the fan in.
+	NewLeagueOrder int `json:"new_league_order"`
+}
+
+// FanScoreLeagueStanding is the caller's live position in their league for the
+// month being competed.
+type FanScoreLeagueStanding struct {
+	CohortID string `json:"cohort_id"`
+	// Month is the first day of the month being competed.
+	Month string `json:"month"`
+	// IsFinal means the month has closed and settlement is pending.
+	IsFinal    bool    `json:"is_final"`
+	ComputedAt *string `json:"computed_at"`
+	NLeagues   int     `json:"n_leagues"`
+	// Provisional is true for a fan who has scored but not been placed in a
+	// league yet: LeagueOrder is where they would be placed if the month ended
+	// now, Zone is always "safe", and the promotion/relegation fields,
+	// RankChange and Previous are nil.
+	Provisional bool `json:"provisional"`
+	// PlacementCutoffScore (provisional only) is the score that would place
+	// the fan one league higher; nil in the top league.
+	PlacementCutoffScore *float64 `json:"placement_cutoff_score"`
+	// LeagueOrder: 1 is the top league, NLeagues the bottom.
+	LeagueOrder        int     `json:"league_order"`
+	LeagueName         *string `json:"league_name"`
+	LeagueSize         int     `json:"league_size"`
+	ScoredCount        int     `json:"scored_count"`
+	Rank               int     `json:"rank"`
+	Score              float64 `json:"score"`
+	Zone               string  `json:"zone"`
+	PromotionZoneSize  int     `json:"promotion_zone_size"`
+	RelegationZoneSize int     `json:"relegation_zone_size"`
+	// PlacesFromPromotion: 0 inside the zone, nil in the top league or when provisional.
+	PlacesFromPromotion  *int     `json:"places_from_promotion"`
+	PromotionCutoffScore *float64 `json:"promotion_cutoff_score"`
+	// PlacesAboveRelegation: 0 inside the zone, nil in the bottom league or before scoring.
+	PlacesAboveRelegation *int `json:"places_above_relegation"`
+	// RankChange is previous rank minus rank in the same league (positive = up);
+	// nil after a move between leagues or for a first placement.
+	RankChange *int                            `json:"rank_change"`
+	Previous   *FanScoreLeaguePreviousStanding `json:"previous"`
+	Neighbours []FanScoreLeagueStandingRow     `json:"neighbours"`
+}
+
 // FanScoreLeaguesClient reads FanScore monthly leagues.
 type FanScoreLeaguesClient struct {
 	http *HTTPClient
@@ -46,6 +120,24 @@ func NewFanScoreLeaguesClient(http *HTTPClient) *FanScoreLeaguesClient {
 func (f *FanScoreLeaguesClient) GetMyLeague(ctx context.Context, cohortID string) (*FanScoreLeagueAssignment, error) {
 	var out FanScoreLeagueAssignment
 	if err := f.http.Get(ctx, "/fanscore/leagues/"+seg(cohortID)+"/me", nil, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// GetMyStanding returns the calling fan's live standing in a cohort's league
+// (end-user JWT): rank, projected zone, places from promotion / above
+// relegation, last month's result and around fans either side (0-10; a
+// negative value uses the server default of 2). A fan who has scored but not
+// been placed yet gets a Provisional standing; 404 means no league and no
+// score this month.
+func (f *FanScoreLeaguesClient) GetMyStanding(ctx context.Context, cohortID string, around int) (*FanScoreLeagueStanding, error) {
+	var params url.Values
+	if around >= 0 {
+		params = url.Values{"around": {strconv.Itoa(around)}}
+	}
+	var out FanScoreLeagueStanding
+	if err := f.http.Get(ctx, "/fanscore/leagues/"+seg(cohortID)+"/me/standing", params, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
