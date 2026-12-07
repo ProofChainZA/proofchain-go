@@ -32,6 +32,46 @@ func TestFanScoreLeaguesGetMyLeague(t *testing.T) {
 	}
 }
 
+func TestFanScoreLeaguesGetMyStanding(t *testing.T) {
+	var gotEscaped, gotQuery string
+	client := newEndUserFanScoreClient(t, func(w http.ResponseWriter, r *http.Request) {
+		gotEscaped = r.URL.EscapedPath()
+		gotQuery = r.URL.RawQuery
+		_, _ = w.Write([]byte(`{"cohort_id":"c1","month":"2026-12-01","is_final":false,"computed_at":null,
+		  "n_leagues":10,"provisional":true,"placement_cutoff_score":96.0,"league_order":3,
+		  "league_name":"Contenders","league_size":21,"scored_count":21,"rank":6,"score":94.5,
+		  "zone":"safe","promotion_zone_size":3,"relegation_zone_size":3,"places_from_promotion":null,
+		  "promotion_cutoff_score":null,"places_above_relegation":null,"rank_change":null,"previous":null,
+		  "neighbours":[{"rank":6,"fan_id":"me","display_name":null,"country":null,"avatar_url":null,
+		    "score":94.5,"zone":"safe","is_me":true}]}`))
+	})
+
+	got, err := client.FanScoreLeagues.GetMyStanding(context.Background(), "c/1", 0)
+	if err != nil {
+		t.Fatalf("GetMyStanding failed: %v", err)
+	}
+	if want := "/fanscore/leagues/c%2F1/me/standing"; gotEscaped != want {
+		t.Errorf("path = %q, want %q", gotEscaped, want)
+	}
+	if gotQuery != "around=0" {
+		t.Errorf("query = %q, want around=0 sent even when zero", gotQuery)
+	}
+	if !got.Provisional || got.PlacementCutoffScore == nil || *got.PlacementCutoffScore != 96 ||
+		got.LeagueOrder != 3 || got.Rank != 6 || got.PlacesFromPromotion != nil || got.Previous != nil {
+		t.Errorf("standing = %+v", got)
+	}
+	if len(got.Neighbours) != 1 || !got.Neighbours[0].IsMe || got.Neighbours[0].DisplayName != nil {
+		t.Errorf("neighbours = %+v", got.Neighbours)
+	}
+
+	if _, err := client.FanScoreLeagues.GetMyStanding(context.Background(), "c1", -1); err != nil {
+		t.Fatalf("GetMyStanding default failed: %v", err)
+	}
+	if gotQuery != "" {
+		t.Errorf("query = %q, want none for the server default", gotQuery)
+	}
+}
+
 func TestFanScoreProfileLeagueBlock(t *testing.T) {
 	client := newEndUserFanScoreClient(t, func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"profile":{"slug":"default","version":1,"audience":"self","generated_at":"2026-12-01T00:00:00Z","cache_ttl_s":0},
