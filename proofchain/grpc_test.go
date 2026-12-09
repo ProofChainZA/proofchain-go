@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ProofChainZA/proofchain-go/proofchain/pb"
+	"github.com/ProofChainZA/proofchain-go/proofchain/v3/pb"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/test/bufconn"

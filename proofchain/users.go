@@ -21,7 +21,7 @@ type EndUser struct {
 	DisplayName    *string                `json:"display_name,omitempty"`
 	AvatarURL      *string                `json:"avatar_url,omitempty"`
 	Phone          *string                `json:"phone,omitempty"`
-	DateOfBirth    *time.Time             `json:"date_of_birth,omitempty"`
+	DateOfBirth    *Timestamp             `json:"date_of_birth,omitempty"`
 	Country        *string                `json:"country,omitempty"`
 	City           *string                `json:"city,omitempty"`
 	Timezone       *string                `json:"timezone,omitempty"`
@@ -31,16 +31,16 @@ type EndUser struct {
 	WalletSource   *string                `json:"wallet_source,omitempty"`
 	Status         string                 `json:"status"`
 	TotalEvents    int                    `json:"total_events"`
-	FirstEventAt   *time.Time             `json:"first_event_at,omitempty"`
-	LastEventAt    *time.Time             `json:"last_event_at,omitempty"`
+	FirstEventAt   *Timestamp             `json:"first_event_at,omitempty"`
+	LastEventAt    *Timestamp             `json:"last_event_at,omitempty"`
 	EventTypes     []string               `json:"event_types"`
 	Segments       []string               `json:"segments"`
 	Tags           map[string]interface{} `json:"tags"`
 	PointsBalance  int                    `json:"points_balance"`
 	LifetimePoints int                    `json:"lifetime_points"`
 	Attributes     map[string]interface{} `json:"attributes"`
-	CreatedAt      time.Time              `json:"created_at"`
-	DiscoveredAt   *time.Time             `json:"discovered_at,omitempty"`
+	CreatedAt      Timestamp              `json:"created_at"`
+	DiscoveredAt   *Timestamp             `json:"discovered_at,omitempty"`
 }
 
 // EndUserListResponse is a paginated list of users.

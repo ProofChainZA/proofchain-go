@@ -1,0 +1,191 @@
+name: CI
+
+# PRs and pushes to main run the checks. A push to main that passes them is
+# then tagged and released by the `release` job below.
+#
+# Release versions come from Conventional Commit subjects since the previous
+# release (via ietf-tools/semver-action):
+#   feat            -> minor
+#   fix / perf      -> patch
+#   anything else   -> no release
+#   ! or BREAKING   -> fail: a new major needs a new module path (/v4), which
+#                      is done by hand. Tag that release manually.
+#
+# The module lives in proofchain/, so Go only sees tags of the form
+# proofchain/vX.Y.Z; `prefix` makes the action read and write those. It cannot
+# create the first tag of a major: push proofchain/v3.0.0 by hand after the
+# module path change is merged. Until then the release job skips.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Cancel superseded PR runs, but never a run on main: it may be mid-release.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  MAJOR: "3"
+
+permissions:
+  contents: read
+
+jobs:
+  # The repo has two modules: the SDK in proofchain/ and a root module that
+  # only builds examples/ against it through a replace directive.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: proofchain/go.mod
+          cache-dependency-path: |
+            proofchain/go.sum
+            go.sum
+
+      - name: Module path matches major version
+        run: |
+          # A v3+ module must end in /vN. Guards against a bump that forgets go.mod.
+          cd proofchain
+          path=$(go list -m)
+          echo "module path: $path"
+          case "$path" in
+            */v[2-9]|*/v[1-9][0-9]) ;;
+            *) echo "::error::module path '$path' has no /vN suffix"; exit 1 ;;
+          esac
+
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l proofchain examples)
+          if [ -n "$unformatted" ]; then
+            echo "::error::gofmt needed on:"; echo "$unformatted"; exit 1
+          fi
+
+      - name: go mod tidy is clean
+        run: |
+          (cd proofchain && go mod tidy)
+          go mod tidy
+          git diff --exit-code -- go.mod go.sum proofchain/go.mod proofchain/go.sum
+
+      - name: Build and vet SDK
+        working-directory: proofchain
+        run: |
+          go build ./...
+          go vet ./...
+
+      - name: Build and vet examples
+        run: |
+          go build ./...
+          go vet ./...
+
+      - name: Test (race)
+        working-directory: proofchain
+        # Live API tests are skipped unless PROOFCHAIN_LIVE_TESTS=1.
+        run: go test -race -count=1 ./...
+
+      # Stdlib findings depend on the toolchain, not on this repo, and consumers
+      # build with their own Go. Scan with the latest release so only findings
+      # the repo can fix (dependencies, our code) fail the build.
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+
+      - name: govulncheck
+        working-directory: proofchain
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+  release:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check the module path matches MAJOR
+        run: |
+          path=$(awk 'NR==1{print $2}' proofchain/go.mod)
+          if [ "${path##*/}" != "v${MAJOR}" ]; then
+            echo "::error::proofchain/go.mod is '$path' but this workflow releases v${MAJOR}. Update MAJOR in ci.yml together with the module path."
+            exit 1
+          fi
+
+      - name: Look for the previous release
+        id: base
+        run: |
+          if [ -n "$(git tag --list "proofchain/v${MAJOR}.*")" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No proofchain/v${MAJOR}.* tag yet. Push proofchain/v${MAJOR}.0.0 by hand to start releasing; skipping."
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - id: semver
+        if: steps.base.outputs.found == 'true'
+        # ietf-tools/semver-action v1.12.0, pinned by commit
+        uses: ietf-tools/semver-action@46feaa27e7375da0e3d602721e9fb9573598b880
+        with:
+          token: ${{ github.token }}
+          # Compare up to the commit this job checked out and will tag, not the
+          # moving tip of main: a push landing mid-run must not change the bump.
+          branch: ${{ github.sha }}
+          prefix: proofchain/
+          # Only tags of this major, so the old plain v2.x tags never count.
+          tagFilter: ^v${{ env.MAJOR }}\.
+          # The action only looks at the latest N tags repo-wide before
+          # filtering by prefix; look at all of them.
+          maxTagsToFetch: 100
+          patchList: fix, perf
+          noNewCommitBehavior: silent
+          noVersionBumpBehavior: silent
+
+      - name: Refuse a major bump
+        if: steps.semver.outputs.bump == 'major'
+        run: |
+          echo "::error::A commit since ${{ steps.semver.outputs.current }} is marked breaking, which would release ${{ steps.semver.outputs.next }}."
+          echo "::error::A new major needs a new module path (/v$((MAJOR+1))) in proofchain/go.mod and every import. Do that by hand and tag it manually."
+          exit 1
+
+      - name: Tag and release
+        if: steps.semver.outputs.next != '' && steps.semver.outputs.bump != 'none' && steps.semver.outputs.bump != 'major'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.semver.outputs.next }}
+          PREVIOUS: ${{ steps.semver.outputs.current }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "$TAG"
+          git push origin "refs/tags/$TAG"
+          gh release create "$TAG" --title "$TAG" --generate-notes --verify-tag --notes-start-tag "$PREVIOUS"
+
+      # A rerun after a failed `gh release create` finds no new commits, so the
+      # step above is skipped. Create the missing release for the latest tag
+      # here. Never moves a tag.
+      - name: Ensure the latest tag has a release
+        if: steps.base.outputs.found == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(git tag --list "proofchain/v${MAJOR}.*" --sort=-v:refname | head -n1)
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release for $tag already exists."
+          else
+            gh release create "$tag" --title "$tag" --generate-notes --verify-tag
+          fi

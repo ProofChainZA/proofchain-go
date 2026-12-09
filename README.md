@@ -14,7 +14,7 @@ Official Go SDK for [ProofChain](https://proofchain.co.za) - blockchain-anchored
 ## Installation
 
 ```bash
-go get github.com/ProofChainZA/proofchain-go
+go get github.com/ProofChainZA/proofchain-go/proofchain/v3
 ```
 
 ## Quick Start
@@ -27,7 +27,7 @@ import (
     "fmt"
     "log"
 
-    "github.com/ProofChainZA/proofchain-go/proofchain"
+    "github.com/ProofChainZA/proofchain-go/proofchain/v3"
 )
 
 func main() {
@@ -73,7 +73,7 @@ import (
     "fmt"
     "log"
 
-    "github.com/ProofChainZA/proofchain-go/proofchain"
+    "github.com/ProofChainZA/proofchain-go/proofchain/v3"
 )
 
 func main() {
@@ -126,7 +126,7 @@ import (
     "fmt"
     "log"
 
-    "github.com/ProofChainZA/proofchain-go/proofchain"
+    "github.com/ProofChainZA/proofchain-go/proofchain/v3"
 )
 
 func main() {
@@ -181,7 +181,7 @@ import (
     "fmt"
     "log"
 
-    "github.com/ProofChainZA/proofchain-go/proofchain"
+    "github.com/ProofChainZA/proofchain-go/proofchain/v3"
 )
 
 func main() {
@@ -238,7 +238,7 @@ import (
     "fmt"
     "log"
 
-    "github.com/ProofChainZA/proofchain-go/proofchain"
+    "github.com/ProofChainZA/proofchain-go/proofchain/v3"
 )
 
 func main() {

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/url"
 	"strconv"
-	"time"
 )
 
 // RewardDefinition represents a reward configuration
@@ -39,7 +38,7 @@ type RewardDefinition struct {
 	IsActive               bool                   `json:"is_active"`
 	IconURL                *string                `json:"icon_url,omitempty"`
 	BadgeColor             *string                `json:"badge_color,omitempty"`
-	CreatedAt              time.Time              `json:"created_at"`
+	CreatedAt              Timestamp              `json:"created_at"`
 }
 
 // EarnedReward represents a reward earned by a user
@@ -58,8 +57,8 @@ type EarnedReward struct {
 	VoucherDeliveryStatus  *string    `json:"voucher_delivery_status,omitempty"`
 	VoucherDeliveryFailure *string    `json:"voucher_delivery_failure,omitempty"`
 	VoucherStatusUpdatedAt *Timestamp `json:"voucher_status_updated_at,omitempty"`
-	EarnedAt               time.Time  `json:"earned_at"`
-	DistributedAt          *time.Time `json:"distributed_at,omitempty"`
+	EarnedAt               Timestamp  `json:"earned_at"`
+	DistributedAt          *Timestamp `json:"distributed_at,omitempty"`
 }
 
 // RewardAsset represents an asset for a reward
@@ -71,7 +70,7 @@ type RewardAsset struct {
 	MimeType     string                 `json:"mime_type"`
 	FileSize     int64                  `json:"file_size"`
 	Metadata     map[string]interface{} `json:"metadata,omitempty"`
-	CreatedAt    time.Time              `json:"created_at"`
+	CreatedAt    Timestamp              `json:"created_at"`
 }
 
 // Request types

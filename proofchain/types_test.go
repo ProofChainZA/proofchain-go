@@ -90,3 +90,23 @@ func TestEnumConstants(t *testing.T) {
 		}
 	}
 }
+
+// ProofChain returns some timestamps without a zone designator. Typed
+// responses must decode them (as UTC) rather than fail the whole request.
+func TestEndUserDecodesZonelessTimestamps(t *testing.T) {
+	body := `{"id":"u1","external_id":"e1","status":"active","created_at":"2026-12-03T09:53:40.497768",` +
+		`"first_event_at":"2026-12-03T09:53:40","last_event_at":"2026-12-03T09:53:40+02:00","date_of_birth":"1990-05-01"}`
+	var u EndUser
+	if err := json.Unmarshal([]byte(body), &u); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if got := u.CreatedAt.UTC().Format("2006-01-02T15:04:05.999999Z07:00"); got != "2026-12-03T09:53:40.497768Z" {
+		t.Errorf("CreatedAt = %s", got)
+	}
+	if u.FirstEventAt == nil || u.LastEventAt == nil || u.DateOfBirth == nil {
+		t.Fatalf("optional timestamps not decoded: %+v", u)
+	}
+	if got := u.LastEventAt.UTC().Hour(); got != 7 {
+		t.Errorf("zoned timestamp should keep its offset, UTC hour = %d", got)
+	}
+}

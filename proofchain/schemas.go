@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/url"
-	"time"
 )
 
 // Schema represents an event schema
@@ -17,8 +16,8 @@ type Schema struct {
 	Status      string     `json:"status"`
 	IsDefault   bool       `json:"is_default"`
 	UsageCount  int        `json:"usage_count"`
-	CreatedAt   *time.Time `json:"created_at,omitempty"`
-	UpdatedAt   *time.Time `json:"updated_at,omitempty"`
+	CreatedAt   *Timestamp `json:"created_at,omitempty"`
+	UpdatedAt   *Timestamp `json:"updated_at,omitempty"`
 }
 
 // SchemaDetail includes the full schema definition
@@ -67,7 +66,7 @@ type SchemaUsageStats struct {
 	TotalValidations      int        `json:"total_validations"`
 	SuccessfulValidations int        `json:"successful_validations"`
 	FailedValidations     int        `json:"failed_validations"`
-	LastUsedAt            *time.Time `json:"last_used_at,omitempty"`
+	LastUsedAt            *Timestamp `json:"last_used_at,omitempty"`
 }
 
 // Request types

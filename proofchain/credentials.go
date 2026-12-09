@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/url"
-	"time"
 )
 
 // CredentialType represents a tenant-defined credential template
@@ -27,7 +26,7 @@ type CredentialType struct {
 	Status            string                 `json:"status"`
 	TotalIssued       int                    `json:"total_issued"`
 	TotalActive       int                    `json:"total_active"`
-	CreatedAt         time.Time              `json:"created_at"`
+	CreatedAt         Timestamp              `json:"created_at"`
 }
 
 // IssuedCredential represents a credential issued to a user
@@ -45,10 +44,10 @@ type IssuedCredential struct {
 	Visibility         string                 `json:"visibility"`
 	Status             string                 `json:"status"`
 	IsValid            bool                   `json:"is_valid"`
-	ExpiresAt          *time.Time             `json:"expires_at,omitempty"`
-	IssuedAt           time.Time              `json:"issued_at"`
+	ExpiresAt          *Timestamp             `json:"expires_at,omitempty"`
+	IssuedAt           Timestamp              `json:"issued_at"`
 	VerificationCount  int                    `json:"verification_count"`
-	LastVerifiedAt     *time.Time             `json:"last_verified_at,omitempty"`
+	LastVerifiedAt     *Timestamp             `json:"last_verified_at,omitempty"`
 }
 
 // CredentialVerifyResult is the public verification response
@@ -61,8 +60,8 @@ type CredentialVerifyResult struct {
 	IconURL            *string                `json:"icon_url,omitempty"`
 	BadgeColor         *string                `json:"badge_color,omitempty"`
 	CredentialData     map[string]interface{} `json:"credential_data"`
-	IssuedAt           time.Time              `json:"issued_at"`
-	ExpiresAt          *time.Time             `json:"expires_at,omitempty"`
+	IssuedAt           Timestamp              `json:"issued_at"`
+	ExpiresAt          *Timestamp             `json:"expires_at,omitempty"`
 	Issuer             string                 `json:"issuer"`
 	VerificationCount  int                    `json:"verification_count"`
 }

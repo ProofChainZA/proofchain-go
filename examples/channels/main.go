@@ -12,7 +12,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/ProofChainZA/proofchain-go/proofchain"
+	"github.com/ProofChainZA/proofchain-go/proofchain/v3"
 )
 
 func main() {
