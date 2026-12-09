@@ -89,6 +89,14 @@ jobs:
         # Live API tests are skipped unless PROOFCHAIN_LIVE_TESTS=1.
         run: go test -race -count=1 ./...
 
+      # Stdlib findings depend on the toolchain, not on this repo, and consumers
+      # build with their own Go. Scan with the latest release so only findings
+      # the repo can fix (dependencies, our code) fail the build.
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+
       - name: govulncheck
         working-directory: proofchain
         run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
