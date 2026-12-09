@@ -41,7 +41,7 @@ This is the **Go service** (backend API + gRPC ingestion), distinct from `proofc
 - **NO hardcoded API keys** — use `NewClientFromEnv()` or pass via options.
 - **NO ignoring errors** from HTTP requests — always check `err != nil`.
 - **NO manual JSON parsing** — use struct tags and `json.Unmarshal`.
-- **NO breaking changes to public API** without a major version bump. A major bump changes the module path suffix (`/v3` -> `/v4`) in `proofchain/go.mod`, every import and the root `go.mod` replace, and is released by hand: the release workflow refuses breaking commits.
+- **NO breaking changes to public API** without a major version bump. A major bump changes the module path suffix (`/v3` -> `/v4`) in `proofchain/go.mod`, every import and the root `go.mod` replace, and `MAJOR` in `.github/workflows/ci.yml` (the release job rejects a module path that doesn't match it), and is released by hand: the release workflow refuses breaking commits.
 - **NO mixing SDK and service concerns**: this is the service, not the client SDK.
 
 ## Dependencies

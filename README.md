@@ -14,7 +14,7 @@ Official Go SDK for [ProofChain](https://proofchain.co.za) - blockchain-anchored
 ## Installation
 
 ```bash
-go get github.com/ProofChainZA/proofchain-go
+go get github.com/ProofChainZA/proofchain-go/proofchain/v3
 ```
 
 ## Quick Start

@@ -140,7 +140,9 @@ jobs:
         uses: ietf-tools/semver-action@46feaa27e7375da0e3d602721e9fb9573598b880
         with:
           token: ${{ github.token }}
-          branch: main
+          # Compare up to the commit this job checked out and will tag, not the
+          # moving tip of main: a push landing mid-run must not change the bump.
+          branch: ${{ github.sha }}
           prefix: proofchain/
           # Only tags of this major, so the old plain v2.x tags never count.
           tagFilter: ^v${{ env.MAJOR }}\.
@@ -171,3 +173,19 @@ jobs:
           git tag -a "$TAG" -m "$TAG"
           git push origin "refs/tags/$TAG"
           gh release create "$TAG" --title "$TAG" --generate-notes --verify-tag --notes-start-tag "$PREVIOUS"
+
+      # A rerun after a failed `gh release create` finds no new commits, so the
+      # step above is skipped. Create the missing release for the latest tag
+      # here. Never moves a tag.
+      - name: Ensure the latest tag has a release
+        if: steps.base.outputs.found == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(git tag --list "proofchain/v${MAJOR}.*" --sort=-v:refname | head -n1)
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release for $tag already exists."
+          else
+            gh release create "$tag" --title "$tag" --generate-notes --verify-tag
+          fi
