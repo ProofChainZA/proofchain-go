@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # The repo has two modules: the SDK in proofchain/ and a root module that
+  # only builds examples/ against it through a replace directive.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: proofchain/go.mod
+          cache-dependency-path: |
+            proofchain/go.sum
+            go.sum
+
+      - name: Module path matches major version
+        run: |
+          # A v3+ module must end in /vN. Guards against a bump that forgets go.mod.
+          cd proofchain
+          path=$(go list -m)
+          echo "module path: $path"
+          case "$path" in
+            */v[2-9]|*/v[1-9][0-9]) ;;
+            *) echo "::error::module path '$path' has no /vN suffix"; exit 1 ;;
+          esac
+
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l proofchain examples)
+          if [ -n "$unformatted" ]; then
+            echo "::error::gofmt needed on:"; echo "$unformatted"; exit 1
+          fi
+
+      - name: go mod tidy is clean
+        run: |
+          (cd proofchain && go mod tidy)
+          go mod tidy
+          git diff --exit-code -- go.mod go.sum proofchain/go.mod proofchain/go.sum
+
+      - name: Build and vet SDK
+        working-directory: proofchain
+        run: |
+          go build ./...
+          go vet ./...
+
+      - name: Build and vet examples
+        run: |
+          go build ./...
+          go vet ./...
+
+      - name: Test (race)
+        working-directory: proofchain
+        # Live API tests are skipped unless PROOFCHAIN_LIVE_TESTS=1.
+        run: go test -race -count=1 ./...
+
+      - name: govulncheck
+        working-directory: proofchain
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...

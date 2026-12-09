@@ -1,0 +1,104 @@
+name: Release
+
+# Tags and releases the SDK after a merge to main, from Conventional Commit
+# subjects since the previous release:
+#   feat            -> minor
+#   fix / perf      -> patch
+#   anything else   -> no release
+#   ! or BREAKING   -> fail: a new major needs a new module path (/v4), which
+#                      is done by hand. Tag that release manually.
+#
+# The module lives in proofchain/, so Go only sees tags of the form
+# proofchain/vX.Y.Z. The first release of this major (no proofchain/v3.* tag
+# yet) is exactly v3.0.0.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  MAJOR: "3"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check the module path matches MAJOR
+        run: |
+          path=$(awk 'NR==1{print $2}' proofchain/go.mod)
+          if [ "${path##*/}" != "v${MAJOR}" ]; then
+            echo "::error::proofchain/go.mod is '$path' but this workflow releases v${MAJOR}. Update MAJOR in release.yml together with the module path."
+            exit 1
+          fi
+
+      - name: Work out the next version
+        id: next
+        run: |
+          set -euo pipefail
+          last=$(git tag --list "proofchain/v${MAJOR}.*" --sort=-v:refname | head -n1)
+
+          if [ -z "$last" ]; then
+            echo "No proofchain/v${MAJOR}.* tag yet: releasing v${MAJOR}.0.0"
+            echo "version=v${MAJOR}.0.0" >> "$GITHUB_OUTPUT"
+            echo "previous=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          current=${last#proofchain/v}
+          IFS=. read -r major minor patch <<< "$current"
+          echo "Last release: $last"
+
+          bump=none
+          while IFS= read -r -d '' commit; do
+            subject=${commit%%$'\n'*}
+            if [[ "$subject" =~ ^[a-z]+(\([^\)]*\))?!: ]] || [[ "$commit" == *$'\nBREAKING CHANGE'* ]] || [[ "$commit" == *$'\nBREAKING-CHANGE'* ]]; then
+              echo "::error::Breaking change since $last: $subject"
+              echo "::error::A new major version needs a new module path (/v$((MAJOR+1))). Release it manually."
+              exit 1
+            fi
+            case "$subject" in
+              feat:*|feat\(*) bump=minor ;;
+              fix:*|fix\(*|perf:*|perf\(*) if [ "$bump" = none ]; then bump=patch; fi ;;
+            esac
+          done < <(git log "$last..HEAD" --format='%B%x00' -- proofchain)
+
+          case "$bump" in
+            minor) version="v${major}.$((minor+1)).0" ;;
+            patch) version="v${major}.${minor}.$((patch+1))" ;;
+            *) echo "No feat/fix/perf commits under proofchain/ since $last: nothing to release."
+               echo "version=" >> "$GITHUB_OUTPUT"; exit 0 ;;
+          esac
+          echo "Next version: $version ($bump)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "previous=$last" >> "$GITHUB_OUTPUT"
+
+      - name: Tag and release
+        if: steps.next.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.next.outputs.version }}
+          PREVIOUS: ${{ steps.next.outputs.previous }}
+        run: |
+          set -euo pipefail
+          tag="proofchain/${VERSION}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$tag" -m "proofchain ${VERSION}"
+          git push origin "refs/tags/$tag"
+
+          args=(--title "proofchain ${VERSION}" --generate-notes --verify-tag)
+          if [ -n "$PREVIOUS" ]; then args+=(--notes-start-tag "$PREVIOUS"); fi
+          gh release create "$tag" "${args[@]}"

@@ -27,7 +27,7 @@ import (
     "fmt"
     "log"
 
-    "github.com/ProofChainZA/proofchain-go/proofchain"
+    "github.com/ProofChainZA/proofchain-go/proofchain/v3"
 )
 
 func main() {
@@ -73,7 +73,7 @@ import (
     "fmt"
     "log"
 
-    "github.com/ProofChainZA/proofchain-go/proofchain"
+    "github.com/ProofChainZA/proofchain-go/proofchain/v3"
 )
 
 func main() {
@@ -126,7 +126,7 @@ import (
     "fmt"
     "log"
 
-    "github.com/ProofChainZA/proofchain-go/proofchain"
+    "github.com/ProofChainZA/proofchain-go/proofchain/v3"
 )
 
 func main() {
@@ -181,7 +181,7 @@ import (
     "fmt"
     "log"
 
-    "github.com/ProofChainZA/proofchain-go/proofchain"
+    "github.com/ProofChainZA/proofchain-go/proofchain/v3"
 )
 
 func main() {
@@ -238,7 +238,7 @@ import (
     "fmt"
     "log"
 
-    "github.com/ProofChainZA/proofchain-go/proofchain"
+    "github.com/ProofChainZA/proofchain-go/proofchain/v3"
 )
 
 func main() {

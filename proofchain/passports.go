@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/url"
-	"time"
 )
 
 // =============================================================================
@@ -24,8 +23,8 @@ type Passport struct {
 	CustomMetadata map[string]interface{} `json:"custom_metadata"`
 	OnChainTokenID *string                `json:"on_chain_token_id,omitempty"`
 	OnChainTxHash  *string                `json:"on_chain_tx_hash,omitempty"`
-	CreatedAt      time.Time              `json:"created_at"`
-	LastUpdatedAt  time.Time              `json:"last_updated_at"`
+	CreatedAt      Timestamp              `json:"created_at"`
+	LastUpdatedAt  Timestamp              `json:"last_updated_at"`
 }
 
 // FieldValue represents a computed or manual field value on a passport
@@ -34,7 +33,7 @@ type FieldValue struct {
 	FieldName   string      `json:"field_name"`
 	Value       interface{} `json:"value"`
 	DataType    string      `json:"data_type"`
-	ComputedAt  *time.Time  `json:"computed_at,omitempty"`
+	ComputedAt  *Timestamp  `json:"computed_at,omitempty"`
 	ManuallySet bool        `json:"manually_set"`
 }
 
@@ -56,8 +55,8 @@ type PassportTemplate struct {
 	IconURL     *string         `json:"icon_url,omitempty"`
 	IsDefault   bool            `json:"is_default"`
 	IsActive    bool            `json:"is_active"`
-	CreatedAt   time.Time       `json:"created_at"`
-	UpdatedAt   time.Time       `json:"updated_at"`
+	CreatedAt   Timestamp       `json:"created_at"`
+	UpdatedAt   Timestamp       `json:"updated_at"`
 	Fields      []TemplateField `json:"fields"`
 }
 
@@ -80,7 +79,7 @@ type TemplateField struct {
 	SortOrder     int                    `json:"sort_order"`
 	IsVisible     bool                   `json:"is_visible"`
 	IsComputed    bool                   `json:"is_computed"`
-	CreatedAt     time.Time              `json:"created_at"`
+	CreatedAt     Timestamp              `json:"created_at"`
 }
 
 // Badge represents a badge that can be earned
@@ -93,7 +92,7 @@ type Badge struct {
 	IconURL      *string                `json:"icon_url,omitempty"`
 	Rarity       string                 `json:"rarity"`
 	Requirements map[string]interface{} `json:"requirements"`
-	CreatedAt    time.Time              `json:"created_at"`
+	CreatedAt    Timestamp              `json:"created_at"`
 }
 
 // Achievement represents an achievement that can be earned
@@ -106,7 +105,7 @@ type Achievement struct {
 	Category      *string                `json:"category,omitempty"`
 	PointsReward  int                    `json:"points_reward"`
 	Requirements  map[string]interface{} `json:"requirements"`
-	CreatedAt     time.Time              `json:"created_at"`
+	CreatedAt     Timestamp              `json:"created_at"`
 }
 
 // UserBadge represents a badge earned by a user
@@ -115,7 +114,7 @@ type UserBadge struct {
 	PassportID string                 `json:"passport_id"`
 	BadgeID    string                 `json:"badge_id"`
 	Badge      *Badge                 `json:"badge,omitempty"`
-	EarnedAt   time.Time              `json:"earned_at"`
+	EarnedAt   Timestamp              `json:"earned_at"`
 	Metadata   map[string]interface{} `json:"metadata,omitempty"`
 }
 
@@ -125,7 +124,7 @@ type UserAchievement struct {
 	PassportID    string       `json:"passport_id"`
 	AchievementID string       `json:"achievement_id"`
 	Achievement   *Achievement `json:"achievement,omitempty"`
-	EarnedAt      time.Time    `json:"earned_at"`
+	EarnedAt      Timestamp    `json:"earned_at"`
 	Progress      float64      `json:"progress"`
 	Completed     bool         `json:"completed"`
 }
@@ -138,7 +137,7 @@ type PassportHistory struct {
 	OldValue     interface{} `json:"old_value,omitempty"`
 	NewValue     interface{} `json:"new_value,omitempty"`
 	ChangeReason *string     `json:"change_reason,omitempty"`
-	CreatedAt    time.Time   `json:"created_at"`
+	CreatedAt    Timestamp   `json:"created_at"`
 }
 
 // =============================================================================

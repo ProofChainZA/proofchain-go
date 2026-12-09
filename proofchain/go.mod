@@ -1,4 +1,4 @@
-module github.com/ProofChainZA/proofchain-go/proofchain
+module github.com/ProofChainZA/proofchain-go/proofchain/v3
 
 go 1.26.0
 

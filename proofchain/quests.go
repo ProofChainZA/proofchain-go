@@ -23,8 +23,8 @@ type Quest struct {
 	IsRepeatable          bool        `json:"is_repeatable"`
 	RepeatCooldownHours   *int        `json:"repeat_cooldown_hours,omitempty"`
 	MaxCompletionsPerUser *int        `json:"max_completions_per_user,omitempty"`
-	StartsAt              *time.Time  `json:"starts_at,omitempty"`
-	EndsAt                *time.Time  `json:"ends_at,omitempty"`
+	StartsAt              *Timestamp  `json:"starts_at,omitempty"`
+	EndsAt                *Timestamp  `json:"ends_at,omitempty"`
 	TimeLimitHours        *int        `json:"time_limit_hours,omitempty"`
 	PrerequisiteQuestIDs  []string    `json:"prerequisite_quest_ids"`
 	MaxParticipants       *int        `json:"max_participants,omitempty"`
@@ -38,8 +38,8 @@ type Quest struct {
 	Steps                 []QuestStep `json:"steps"`
 	TotalParticipants     int         `json:"total_participants"`
 	TotalCompletions      int         `json:"total_completions"`
-	CreatedAt             time.Time   `json:"created_at"`
-	UpdatedAt             time.Time   `json:"updated_at"`
+	CreatedAt             Timestamp   `json:"created_at"`
+	UpdatedAt             Timestamp   `json:"updated_at"`
 }
 
 // QuestStep represents a step in a quest
@@ -68,9 +68,9 @@ type UserQuestProgress struct {
 	QuestID          string         `json:"quest_id"`
 	QuestName        string         `json:"quest_name"`
 	Status           string         `json:"status"`
-	StartedAt        *time.Time     `json:"started_at,omitempty"`
-	CompletedAt      *time.Time     `json:"completed_at,omitempty"`
-	ExpiresAt        *time.Time     `json:"expires_at,omitempty"`
+	StartedAt        *Timestamp     `json:"started_at,omitempty"`
+	CompletedAt      *Timestamp     `json:"completed_at,omitempty"`
+	ExpiresAt        *Timestamp     `json:"expires_at,omitempty"`
 	CompletionCount  int            `json:"completion_count"`
 	CurrentStepOrder int            `json:"current_step_order"`
 	StepProgress     []StepProgress `json:"step_progress"`
@@ -84,8 +84,8 @@ type StepProgress struct {
 	StepName    string     `json:"step_name"`
 	Order       int        `json:"order"`
 	Status      string     `json:"status"`
-	StartedAt   *time.Time `json:"started_at,omitempty"`
-	CompletedAt *time.Time `json:"completed_at,omitempty"`
+	StartedAt   *Timestamp `json:"started_at,omitempty"`
+	CompletedAt *Timestamp `json:"completed_at,omitempty"`
 	EventID     *string    `json:"event_id,omitempty"`
 }
 

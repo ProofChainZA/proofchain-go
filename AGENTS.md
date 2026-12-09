@@ -9,7 +9,7 @@ This is the **Go service** (backend API + gRPC ingestion), distinct from `proofc
 ## Conventions
 
 ### Code Style
-- Go 1.26+; SDK module: `github.com/ProofChainZA/proofchain-go/proofchain` (nested `proofchain/go.mod`; the root `go.mod` only covers `examples/`)
+- Go 1.26+; SDK module: `github.com/ProofChainZA/proofchain-go/proofchain/v3` (nested `proofchain/go.mod`; the root `go.mod` only covers `examples/`)
 - **Resource pattern**: each domain has a `*Resource` struct with HTTP client reference (e.g., `DocumentsResource`, `EventsResource`).
 - **Constructor pattern**: `NewClient(apiKey, opts...) (*Client, error)`, `NewClientFromEnv(opts...)`, `NewEndUserClient(token, tenant, opts...)`, `NewIngestionClient(...)`, `NewGRPCClient(...)` — all return `(T, error)`; the error is a rejected base URL / endpoint.
 - **Functional options**: `HTTPClientOption` for configuring base URL, timeouts, retries, `WithInsecureHTTP()`.
@@ -21,7 +21,7 @@ This is the **Go service** (backend API + gRPC ingestion), distinct from `proofc
 - **Error handling**: return `(T, error)`; never panic in library code.
 
 ### Types
-- **Custom `Timestamp` type**: handles multiple JSON date formats (RFC3339, RFC3339Nano, etc.).
+- **Custom `Timestamp` type**: handles multiple JSON date formats (RFC3339, RFC3339Nano, zone-less, date-only). Use it for every time field in a *response* struct; the API returns some timestamps without a zone, which `time.Time` cannot decode. Request structs keep `time.Time`.
 - **String enums**: use typed constants (e.g., `AttestationMode`, `EventStatus`, `ChannelState`).
 - **Pointer fields for optional values**: e.g., `*string`, `*Timestamp` for omitempty.
 
@@ -41,7 +41,7 @@ This is the **Go service** (backend API + gRPC ingestion), distinct from `proofc
 - **NO hardcoded API keys** — use `NewClientFromEnv()` or pass via options.
 - **NO ignoring errors** from HTTP requests — always check `err != nil`.
 - **NO manual JSON parsing** — use struct tags and `json.Unmarshal`.
-- **NO breaking changes to public API** without version bump.
+- **NO breaking changes to public API** without a major version bump. A major bump changes the module path suffix (`/v3` -> `/v4`) in `proofchain/go.mod`, every import and the root `go.mod` replace, and is released by hand: the release workflow refuses breaking commits.
 - **NO mixing SDK and service concerns**: this is the service, not the client SDK.
 
 ## Dependencies
@@ -76,3 +76,7 @@ proofchain/grpc.go            # gRPC client methods
 proofchain/pb/                # Protobuf generated code
 examples/quickstart/main.go   # Basic usage example
 ```
+
+## Releasing
+
+The module lives in `proofchain/`, so Go resolves versions from tags prefixed with that directory: `proofchain/v3.1.0`. Plain `v3.1.0` tags are ignored by Go. Pushes to `main` are tagged and released by `.github/workflows/release.yml` from Conventional Commit subjects (`feat` = minor, `fix`/`perf` = patch, anything else = no release). A breaking change (`!` or `BREAKING CHANGE`) fails the workflow, because it needs a new major module path.
